@@ -136,10 +136,25 @@ def create_folder(parent: str, name: str) -> OperationResult:
 
 def rename_item(path: str, new_name: str) -> OperationResult:
     source = Path(path)
+    if (
+        not isinstance(new_name, str)
+        or not new_name
+        or new_name in {".", ".."}
+        or "/" in new_name
+        or "\\" in new_name
+        or "\x00" in new_name
+    ):
+        return OperationResult(False, "Enter a valid single item name")
     target = source.with_name(new_name)
+    if target == source:
+        return OperationResult(True, affected=[str(source)])
+    # pathlib.Path.rename() replaces an existing destination on POSIX. Refuse
+    # collisions explicitly so a file-manager rename cannot silently destroy data.
+    if target.exists() or target.is_symlink():
+        return OperationResult(False, "An item with that name already exists")
     try:
         source.rename(target)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         return OperationResult(False, str(exc))
     return OperationResult(True, affected=[str(target)])
 

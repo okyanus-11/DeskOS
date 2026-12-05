@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import logging
 import os
 import shutil
@@ -361,6 +362,11 @@ class ConfigManager:
 
     def _coerce_key(self, path: str, value: Any, reference: Any) -> Any:
         coerced = _coerce(value, reference)
+        if isinstance(coerced, float) and not math.isfinite(coerced):
+            self.issues.append(
+                f"Setting '{path}' must be finite; using its default"
+            )
+            coerced = reference
         if isinstance(coerced, (int, float)) and not isinstance(coerced, bool):
             bounds = RANGES.get(path)
             if bounds:

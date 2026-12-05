@@ -61,6 +61,18 @@ def test_unique_destination_numbers_collisions(tmp_path):
     assert unique_destination(tmp_path, "report.txt").name == "report (3).txt"
 
 
+def test_create_folder_rejects_path_traversal(tmp_path):
+    parent = tmp_path / "parent"
+    parent.mkdir()
+    outside = tmp_path / "outside"
+
+    for invalid_name in ("", ".", "..", "../outside", "nested/name", "nested\\name"):
+        result = create_folder(str(parent), invalid_name)
+        assert result.ok is False
+        assert not outside.exists()
+        assert list(parent.iterdir()) == []
+
+
 def test_create_rename_and_delete(tmp_path):
     created = create_folder(str(tmp_path), "Projects")
     assert created.ok

@@ -442,9 +442,21 @@ class ConfigManager:
                 child = {}
                 node[part] = child
             node = child
+        # Validate scalar values through the same schema used during load;
+        # otherwise runtime settings can bypass bounds and admit NaN or bad enums.
+        reference: Any = self.defaults
+        for part in parts:
+            if not isinstance(reference, dict) or part not in reference:
+                reference = None
+                break
+            reference = reference[part]
+        if reference is not None and not isinstance(reference, (dict, list)):
+            value = self._coerce_key(path, value, reference)
+
         if node.get(parts[-1]) == value:
             return
         node[parts[-1]] = value
+        self._enforce_choices(self._data)
         if save and self.autosave:
             self.save()
         self._emit("config.changed", key=path)

@@ -123,27 +123,33 @@ def delete_permanently(paths: Iterable[str]) -> OperationResult:
     return OperationResult(True)
 
 
+def _valid_item_name(name: str) -> bool:
+    return (
+        isinstance(name, str)
+        and bool(name)
+        and name not in {".", ".."}
+        and "/" not in name
+        and "\\" not in name
+        and "\x00" not in name
+    )
+
+
 def create_folder(parent: str, name: str) -> OperationResult:
+    if not _valid_item_name(name):
+        return OperationResult(False, "Enter a valid single folder name")
     target = Path(parent) / name
     try:
         target.mkdir(parents=False, exist_ok=False)
     except FileExistsError:
         return OperationResult(False, "An item with that name already exists")
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         return OperationResult(False, str(exc))
     return OperationResult(True, affected=[str(target)])
 
 
 def rename_item(path: str, new_name: str) -> OperationResult:
     source = Path(path)
-    if (
-        not isinstance(new_name, str)
-        or not new_name
-        or new_name in {".", ".."}
-        or "/" in new_name
-        or "\\" in new_name
-        or "\x00" in new_name
-    ):
+    if not _valid_item_name(new_name):
         return OperationResult(False, "Enter a valid single item name")
     target = source.with_name(new_name)
     if target == source:

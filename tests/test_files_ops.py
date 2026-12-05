@@ -81,6 +81,30 @@ def test_create_rename_and_delete(tmp_path):
     assert not (tmp_path / "Archive").exists()
 
 
+def test_rename_refuses_to_overwrite_an_existing_item(tmp_path):
+    source = tmp_path / "source.txt"
+    destination = tmp_path / "destination.txt"
+    source.write_text("keep source", encoding="utf-8")
+    destination.write_text("keep destination", encoding="utf-8")
+
+    result = rename_item(str(source), destination.name)
+
+    assert result.ok is False
+    assert "already exists" in result.message
+    assert source.read_text(encoding="utf-8") == "keep source"
+    assert destination.read_text(encoding="utf-8") == "keep destination"
+
+
+def test_rename_rejects_path_components_without_crashing(tmp_path):
+    source = tmp_path / "source.txt"
+    source.write_text("safe", encoding="utf-8")
+
+    for invalid_name in ("", ".", "..", "nested/name", "nested\\name"):
+        result = rename_item(str(source), invalid_name)
+        assert result.ok is False
+        assert source.read_text(encoding="utf-8") == "safe"
+
+
 def test_search_finds_nested_names(tmp_path):
     (tmp_path / "deep").mkdir()
     (tmp_path / "deep" / "Alpha-Report.txt").write_text("x", encoding="utf-8")

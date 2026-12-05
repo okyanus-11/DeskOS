@@ -62,6 +62,26 @@ def test_invalid_values_are_coerced_and_clamped(tmp_path):
     assert config.issues  # validation notes were recorded
 
 
+def test_non_finite_float_settings_fall_back_to_defaults(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(
+        json.dumps({
+            "appearance": {"ui_scale": float("nan")},
+            "dock": {"opacity": float("nan")},
+        }),
+        encoding="utf-8",
+    )
+    config = ConfigManager(path)
+    config.load()
+
+    assert config.get("appearance.ui_scale") == DEFAULT_CONFIG["appearance"]["ui_scale"]
+    assert config.get("dock.opacity") == DEFAULT_CONFIG["dock"]["opacity"]
+    assert any("must be finite" in issue for issue in config.issues)
+
+    config.set("dock.opacity", float("nan"))
+    assert config.get("dock.opacity") == DEFAULT_CONFIG["dock"]["opacity"]
+
+
 def test_unknown_keys_are_dropped(tmp_path):
     path = tmp_path / "config.json"
     path.write_text(json.dumps({"mystery": 1, "appearance": {"nope": True}}), encoding="utf-8")
